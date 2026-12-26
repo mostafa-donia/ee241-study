@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#161b22" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <title>EE 241 — Electric Circuits 2 Study Tracker</title>
+  <link rel="stylesheet" href="assets/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-home" class="brand-btn" title="Back to Course Dashboard">
+        <span class="brand-badge">EE 241</span>
+        <span class="brand-text">
+          <strong id="header-course-title">Electric Circuits 2</strong>
+          <small id="header-instructor">Page-by-Page Study System</small>
+        </span>
+      </button>
+    </div>
+
+    <div class="topbar-right">
+      <div class="overall-pill" title="Overall course progress across all 41 files">
+        <div class="pill-bar"><div id="header-progress-fill" class="pill-fill"></div></div>
+        <span id="header-progress-text" class="pill-value">0 / 833 (0%)</span>
+      </div>
+
+      <div id="pomo-widget" class="pomo-pill" data-phase="focus">
+        <button id="pomo-toggle-btn" class="pomo-pill-main" type="button" title="Open Pomodoro Study Timer">
+          <span id="pomo-dot" class="pomo-dot"></span>
+          <span id="pomo-mini-time" class="pomo-mini-time">25:00</span>
+          <span id="pomo-mini-phase" class="pomo-mini-phase">Focus</span>
+        </button>
+        <button id="pomo-mini-play" class="pomo-mini-play" type="button" title="Start / Pause Pomodoro" aria-label="Start or pause Pomodoro">▶</button>
+      </div>
+
+      <div id="lang-switch" class="lang-switch" role="group" aria-label="Explanation language">
+        <button id="btn-lang-en" class="lang-btn active" type="button" data-lang="en">EN</button>
+        <button id="btn-lang-ar" class="lang-btn" type="button" data-lang="ar">مصري</button>
+      </div>
+
+      <button id="btn-qbank" class="btn btn-ghost btn-sm topbar-nav-btn" type="button" title="Browse all Sheet, Midterm & Final questions by topic">Exam Bank</button>
+      <button id="btn-review30" class="btn btn-ghost btn-sm topbar-nav-btn topbar-hide-sm" type="button" title="Last 30-Minute Pre-Exam Review &amp; Exam Distribution">30-Min</button>
+      <button id="btn-resume" class="btn btn-primary btn-sm topbar-nav-btn topbar-hide-sm" type="button" title="Jump to last studied page">Resume</button>
+
+      <div class="more-menu-wrap">
+        <button id="btn-more-menu" class="btn btn-ghost btn-sm more-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="More actions" title="Sync, Theme, Backup & Settings">
+          <span id="more-sync-dot" class="sync-dot" data-state="idle"></span>
+          <span class="more-dots">⋯</span>
+        </button>
+        <div id="more-menu-panel" class="more-menu-panel hidden" role="menu">
+          <button id="btn-menu-resume" class="more-menu-item more-only-sm" type="button" role="menuitem">▶ Resume Last Page</button>
+          <button id="btn-menu-review30" class="more-menu-item more-only-sm" type="button" role="menuitem">⏱ 30-Min Review</button>
+          <div class="more-menu-divider more-only-sm"></div>
+          <button id="btn-cloud-sync" class="more-menu-item sync-btn" type="button" role="menuitem" title="Sync progress across phone & laptop via GitHub">
+            <span id="cloud-sync-dot" class="sync-dot" data-state="idle"></span>
+            <span>Cloud Sync (GitHub)</span>
+          </button>
+          <button id="btn-theme" class="more-menu-item" type="button" role="menuitem" title="Toggle Dark / Light theme">Switch to Light Mode</button>
+          <button id="btn-export" class="more-menu-item" type="button" role="menuitem" title="Export progress & notes as JSON">Export Progress JSON</button>
+          <label class="more-menu-item file-label" role="menuitem" title="Import progress JSON">
+            Import Progress JSON
+            <input id="input-import" type="file" accept="application/json" hidden />
+          </label>
+          <div class="more-menu-divider"></div>
+          <button id="btn-reset" class="more-menu-item more-menu-danger" type="button" role="menuitem" title="Reset all saved progress">Reset All Progress</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-root" class="app-root"></main>
+
+  <!-- Fullscreen Original Page Lightbox -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Original Page Zoom Viewer">
+    <div class="lightbox-toolbar">
+      <span id="lightbox-caption" class="lightbox-caption">Original Page</span>
+      <div class="lightbox-controls">
+        <button id="lb-zoom-out" class="btn btn-ghost btn-sm">−</button>
+        <span id="lb-zoom-level" class="zoom-readout">100%</span>
+        <button id="lb-zoom-in" class="btn btn-ghost btn-sm">+</button>
+        <button id="lb-zoom-reset" class="btn btn-ghost btn-sm">Fit</button>
+        <button id="lb-close" class="btn btn-primary btn-sm">Close (Esc)</button>
+      </div>
+    </div>
+    <div id="lightbox-stage" class="lightbox-stage">
+      <img id="lightbox-img" src="" alt="Original scanned page zoomed view" />
+    </div>
+  </div>
+
+  <!-- Pomodoro Floating Timer Panel -->
+  <div id="pomo-panel" class="pomo-panel hidden" role="dialog" aria-modal="false" aria-label="Pomodoro Study Timer">
+    <div class="pomo-panel-head">
+      <div class="pomo-panel-title-wrap">
+        <strong>Pomodoro Timer</strong>
+        <small id="pomo-context" class="pomo-context">Dashboard</small>
+      </div>
+      <button id="pomo-close" class="btn btn-ghost btn-sm" type="button" aria-label="Close Pomodoro panel">✕</button>
+    </div>
+
+    <div class="pomo-mode-tabs" role="tablist" aria-label="Pomodoro phase">
+      <button class="pomo-tab active" type="button" data-pomo-mode="focus">Focus</button>
+      <button class="pomo-tab" type="button" data-pomo-mode="short">Short Break</button>
+      <button class="pomo-tab" type="button" data-pomo-mode="long">Long Break</button>
+    </div>
+
+    <div class="pomo-clock-card">
+      <div id="pomo-display-time" class="pomo-time-big">25:00</div>
+      <div class="pomo-progress-track">
+        <div id="pomo-bar-fill" class="pomo-bar-fill" style="width:0%"></div>
+      </div>
+      <div class="pomo-cycle-row">
+        <span class="pomo-cycle-label">Cycle to Long Break</span>
+        <div id="pomo-cycle-dots" class="pomo-cycle-dots"></div>
+      </div>
+    </div>
+
+    <div class="pomo-controls">
+      <button id="pomo-start-btn" class="btn btn-primary btn-sm" type="button">Start</button>
+      <button id="pomo-reset-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
+      <button id="pomo-skip-btn" class="btn btn-ghost btn-sm" type="button">Skip</button>
+    </div>
+
+    <div class="pomo-presets">
+      <span class="pomo-sublabel">Presets</span>
+      <button class="btn btn-ghost btn-sm" type="button" data-pomo-preset="25,5,15">25 / 5</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-pomo-preset="50,10,20">50 / 10</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-pomo-preset="15,3,10">15 / 3</button>
+    </div>
+
+    <div class="pomo-inputs-grid">
+      <label class="pomo-field">
+        <span>Focus (min)</span>
+        <input id="pomo-in-focus" type="number" min="1" max="120" value="25" />
+      </label>
+      <label class="pomo-field">
+        <span>Short (min)</span>
+        <input id="pomo-in-short" type="number" min="1" max="30" value="5" />
+      </label>
+      <label class="pomo-field">
+        <span>Long (min)</span>
+        <input id="pomo-in-long" type="number" min="1" max="60" value="15" />
+      </label>
+      <label class="pomo-field">
+        <span>Cycle</span>
+        <input id="pomo-in-cycle" type="number" min="2" max="8" value="4" />
+      </label>
+    </div>
+
+    <div class="pomo-options-row">
+      <label class="pomo-check">
+        <input id="pomo-opt-sound" type="checkbox" checked />
+        <span>Sound chime</span>
+      </label>
+      <label class="pomo-check">
+        <input id="pomo-opt-auto" type="checkbox" />
+        <span>Auto-start next</span>
+      </label>
+      <button id="pomo-test-sound" class="btn btn-ghost btn-sm" type="button" title="Test completion chime">Test</button>
+    </div>
+
+    <div class="pomo-guard-box">
+      <div class="pomo-guard-head">
+        <label class="pomo-check">
+          <input id="pomo-opt-guard" type="checkbox" checked />
+          <span>Focus Guard (30s Red Lock · pwd <code>1234</code>)</span>
+        </label>
+        <button id="pomo-test-lock" class="btn btn-ghost btn-sm" type="button" title="Preview Red Screen & alarm">Test</button>
+      </div>
+      <div id="pomo-guard-status" class="pomo-guard-status">Tab guard active · Run start-focus-guard.bat for webcam</div>
+    </div>
+
+    <div class="pomo-stats-footer">
+      <span id="pomo-stats-today">Today: 0 sessions · 0 min</span>
+      <span id="pomo-stats-total">Total: 0</span>
+    </div>
+  </div>
+
+  <!-- GitHub Cloud Sync Modal -->
+  <div id="sync-modal" class="sync-modal hidden" role="dialog" aria-modal="true" aria-label="GitHub Cloud Sync">
+    <div class="sync-card">
+      <div class="sync-card-head">
+        <div>
+          <strong>GitHub Cloud Sync</strong>
+          <small class="sync-subtitle">Sync progress, notes &amp; Pomodoro between phone and laptop</small>
+        </div>
+        <button id="sync-close" class="btn btn-ghost btn-sm" type="button" aria-label="Close Cloud Sync">✕</button>
+      </div>
+
+      <div id="sync-status-box" class="sync-status-box">Not connected — add a GitHub token below to sync across devices.</div>
+
+      <label class="sync-field">
+        <span>Sync Storage</span>
+        <select id="sync-provider" class="sync-input">
+          <option value="github-file">GitHub Repo File (Recommended)</option>
+          <option value="github-gist">GitHub Secret Gist</option>
+        </select>
+      </label>
+
+      <div id="sync-repo-fields" class="sync-grid-2">
+        <label class="sync-field">
+          <span>Owner</span>
+          <input id="sync-owner" class="sync-input" type="text" value="mostafa-donia" autocomplete="off" />
+        </label>
+        <label class="sync-field">
+          <span>Private Repo</span>
+          <input id="sync-repo" class="sync-input" type="text" value="ee241-progress" autocomplete="off" />
+        </label>
+        <label class="sync-field">
+          <span>Branch</span>
+          <input id="sync-branch" class="sync-input" type="text" value="main" autocomplete="off" />
+        </label>
+        <label class="sync-field">
+          <span>File Path</span>
+          <input id="sync-filepath" class="sync-input" type="text" value="ee241-progress.json" autocomplete="off" />
+        </label>
+      </div>
+
+      <div id="sync-gist-fields" class="sync-gist-fields hidden">
+        <label class="sync-field">
+          <span>Gist ID</span>
+          <div class="sync-inline-row">
+            <input id="sync-gist-id" class="sync-input" type="text" placeholder="Paste existing Gist ID or create new" autocomplete="off" />
+            <button id="btn-create-gist" class="btn btn-ghost btn-sm" type="button">Create Secret Gist</button>
+          </div>
+        </label>
+      </div>
+
+      <label class="sync-field">
+        <span>GitHub Personal Access Token</span>
+        <div class="sync-inline-row">
+          <input id="sync-token" class="sync-input" type="password" placeholder="github_pat_... or ghp_..." autocomplete="off" />
+          <button id="sync-toggle-token" class="btn btn-ghost btn-sm" type="button">Show</button>
+        </div>
+        <small class="sync-help">
+          Create a token at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub Token Settings</a>
+          with <strong>Contents: Read and write</strong> on <code>ee241-progress</code> (or classic <code>gist</code> scope for Gist mode).
+          Stored <strong>only</strong> in this browser&rsquo;s <code>localStorage</code> — never exported or uploaded.
+        </small>
+      </label>
+
+      <label class="pomo-check sync-auto-row">
+        <input id="sync-opt-auto" type="checkbox" checked />
+        <span>Auto-sync changes in the background</span>
+      </label>
+
+      <div class="sync-actions-grid">
+        <button id="btn-sync-save" class="btn btn-primary btn-sm" type="button">Save &amp; Sync Now</button>
+        <button id="btn-sync-merge" class="btn btn-ghost btn-sm" type="button">Smart Merge</button>
+        <button id="btn-sync-pull" class="btn btn-ghost btn-sm" type="button">Pull</button>
+        <button id="btn-sync-push" class="btn btn-ghost btn-sm" type="button">Push</button>
+      </div>
+
+      <div class="sync-footer-row">
+        <button id="btn-copy-phone-link" class="btn btn-ghost btn-sm" type="button">Copy Phone Setup Link</button>
+        <button id="btn-sync-disconnect" class="btn btn-danger-ghost btn-sm" type="button">Disconnect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Red Screen Focus Lock Overlay -->
+  <div id="focus-lock-overlay" class="focus-lock-overlay hidden" role="alertdialog" aria-modal="true" aria-label="Focus Mode Alert">
+    <div class="focus-lock-card">
+      <div class="focus-lock-icon">🚨</div>
+      <h2 id="focus-lock-reason" class="focus-lock-title">ارجع ذاكر يا هندسة!</h2>
+      <div id="focus-lock-meta" class="focus-lock-meta">Away for 30s during Focus Mode</div>
+      <div id="focus-lock-joke" class="focus-lock-joke" dir="rtl"></div>
+
+      <div class="focus-snooze-box">
+        <div class="focus-snooze-label">Hold all 3 keys together to temporarily snooze (only while holding):</div>
+        <div class="focus-keys-row">
+          <kbd id="key-ctrl" class="focus-key">Ctrl</kbd>
+          <span>+</span>
+          <kbd id="key-j" class="focus-key">J</kbd>
+          <span>+</span>
+          <kbd id="key-k" class="focus-key">K</kbd>
+        </div>
+      </div>
+
+      <div class="focus-lock-actions">
+        <button id="focus-lock-back" class="btn btn-success" type="button">I&rsquo;m Back &amp; Focused</button>
+      </div>
+
+      <div class="focus-pw-section">
+        <label class="focus-pw-label" for="focus-lock-pw">Disable Focus Mode early (enter password):</label>
+        <div class="sync-inline-row">
+          <input id="focus-lock-pw" class="sync-input" type="password" inputmode="numeric" placeholder="Password (1234)" autocomplete="off" />
+          <button id="focus-lock-unlock-btn" class="btn btn-primary btn-sm" type="button">Disable Focus</button>
+        </div>
+        <div id="focus-lock-pw-error" class="focus-pw-error hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password Modal to Disable/Pause Active Focus Session Early -->
+  <div id="focus-pw-modal" class="sync-modal hidden" role="dialog" aria-modal="true" aria-label="Disable Focus Mode">
+    <div class="sync-card focus-pw-card">
+      <div class="sync-card-head">
+        <div>
+          <strong>Focus Mode Locked</strong>
+          <small id="focus-pw-action-label" class="sync-subtitle">Enter password to stop Focus Mode early</small>
+        </div>
+        <button id="focus-pw-close" class="btn btn-ghost btn-sm" type="button" aria-label="Keep Focusing">✕</button>
+      </div>
+      <div id="focus-pw-joke" class="focus-lock-joke" dir="rtl"></div>
+      <label class="sync-field">
+        <span>Password</span>
+        <input id="focus-pw-input" class="sync-input" type="password" inputmode="numeric" placeholder="Enter 1234" autocomplete="off" />
+      </label>
+      <div id="focus-pw-modal-error" class="focus-pw-error hidden"></div>
+      <div class="sync-footer-row">
+        <button id="focus-pw-cancel" class="btn btn-ghost btn-sm" type="button">Keep Studying</button>
+        <button id="focus-pw-confirm" class="btn btn-danger-ghost btn-sm" type="button">Unlock &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="assets/vendor/katex/katex.min.js"></script>
+  <script src="assets/vendor/katex/auto-render.min.js"></script>
+  <script src="data/manifest.js"></script>
+  <script src="data/sec1.js"></script>
+  <script src="data/sheet1.js"></script>
+  <script src="data/sec2.js"></script>
+  <script src="data/sec3.js"></script>
+  <script src="data/sheet2.js"></script>
+  <script src="data/sec4.js"></script>
+  <script src="data/sec5.js"></script>
+  <script src="data/sec6.js"></script>
+  <script src="data/sheet3.js"></script>
+  <script src="data/sec7.js"></script>
+  <script src="data/sheet4.js"></script>
+  <script src="data/sec-freq.js"></script>
+  <script src="data/sec-filters.js"></script>
+  <script src="data/sec-activefilters.js"></script>
+  <script src="data/sec-opamp.js"></script>
+  <script src="data/sheet-opamp.js"></script>
+  <script src="data/sheet-ch5.js"></script>
+  <script src="data/ans-ch5.js"></script>
+  <script src="data/lec-ch5.js"></script>
+  <script src="data/lec-ch5-p2.js"></script>
+  <script src="data/question-bank.js"></script>
+  <script src="data/ar/ar-sec1.js"></script>
+  <script src="data/ar/ar-sec2-3.js"></script>
+  <script src="data/ar/ar-sec4.js"></script>
+  <script src="data/ar/ar-sec5.js"></script>
+  <script src="data/ar/ar-sec6.js"></script>
+  <script src="data/ar/ar-sec7.js"></script>
+  <script src="data/ar/ar-sheets3-4.js"></script>
+  <script src="data/ar/ar-sec-freq.js"></script>
+  <script src="data/ar/ar-sec-filters.js"></script>
+  <script src="data/ar/ar-sec-opamp.js"></script>
+  <script src="data/ar/ar-sheet-opamp.js"></script>
+  <script src="data/ar/ar-sec-activefilters.js"></script>
+  <script src="data/ar/ar-sheet-ch5.js"></script>
+  <script src="data/ar/ar-ans-ch5.js"></script>
+  <script src="data/ar/ar-lec-ch5.js"></script>
+  <script src="data/ar/ar-lec-ch5-p2.js"></script>
+  <script src="data/review30.js"></script>
+  <script src="data/problem-crops.js"></script>
+  <script src="data/crops/crops-sec1.js"></script>
+  <script src="data/crops/crops-sec4.js"></script>
+  <script src="data/crops/crops-sec5-6.js"></script>
+  <script src="data/crops/crops-sec7.js"></script>
+  <script src="data/crops/crops-ch5-opamp.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
